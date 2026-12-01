@@ -9,7 +9,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from html.parser import HTMLParser
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urljoin
 
 BASE = "https://www.porticonlus.it"
 OUTPUT = Path("news/news.json")
@@ -29,13 +29,16 @@ class MetaImages(HTMLParser):
     def __init__(self):
         super().__init__()
         self.images = {}
+        self.featured = []
     def handle_starttag(self, tag, attrs):
         if tag.lower() != "meta":
             return
         data = dict(attrs)
         key = data.get("property") or data.get("name") or ""
-        if key.lower() in ("og:image", "og:image:secure_url", "twitter:image"):
+        if key.lower() in ("og:image", "og:image:url", "og:image:secure_url", "twitter:image", "twitter:image:src"):
             self.images[key.lower()] = html.unescape(data.get("content") or "")
+        if tag.lower() == "img" and ("wp-post-image" in data.get("class", "") or "attachment-post-thumbnail" in data.get("class", "")):
+            self.featured.append(data.get("data-src") or data.get("src") or "")
 
 def valid_image(url):
     try:
@@ -52,8 +55,12 @@ def article_image(url):
         raw = request(url)
         parser = MetaImages()
         parser.feed(raw.decode("utf-8", errors="ignore"))
-        for key in ("og:image:secure_url", "og:image", "twitter:image"):
+        for key in ("og:image:secure_url", "og:image", "og:image:url", "twitter:image", "twitter:image:src"):
             image = parser.images.get(key, "")
+            if valid_image(image):
+                return image
+        for image in parser.featured:
+            image = urljoin(url, image)
             if valid_image(image):
                 return image
     except Exception as exc:
@@ -64,6 +71,7 @@ def complete_images(posts):
     for p in posts:
         if not valid_image(p.get("image", "")):
             p["image"] = article_image(p.get("link", ""))
+        print("Copertina", "presente" if p.get("image") else "assente", p.get("link", ""))
     return posts
 
 def from_api():
@@ -86,6 +94,7 @@ def from_rss():
     raw = request(BASE + "/feed/")
     root = ET.fromstring(raw)
     ns_content = "{http://purl.org/rss/1.0/modules/content/}encoded"
+    media_ns = "{http://search.yahoo.com/mrss/}"
     output = []
     for item in root.findall(".//channel/item")[:5]:
         val = lambda name: item.findtext(name) or ""
@@ -97,8 +106,12 @@ def from_rss():
             date = parsedate_to_datetime(date).isoformat()
         except (ValueError, TypeError):
             pass
+        media = item.find(media_ns + "content")
+        if media is None:
+            media = item.find(media_ns + "thumbnail")
+        image = (media.get("url", "") if media is not None else "") or (html.unescape(found.group(1)) if found else "")
         output.append({"title": text(val("title")), "excerpt": text(val("description"))[:360],
-                       "date": date, "link": val("link"), "image": html.unescape(found.group(1)) if found else ""})
+                       "date": date, "link": val("link"), "image": image})
     if not output:
         raise RuntimeError("RSS senza articoli")
     return output
