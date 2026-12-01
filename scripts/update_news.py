@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Aggiorna il feed pubblico delle news dell'intranet (senza CORS nel browser)."""
+import datetime
+import html
+import json
+import re
+import sys
+import urllib.request
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+BASE = "https://www.porticonlus.it"
+OUTPUT = Path("news/news.json")
+HEADERS = {"User-Agent": "IlPorticoIntranetNews/1.0", "Accept": "application/json, application/xml, text/xml, */*"}
+
+def request(url):
+    req = urllib.request.Request(url, headers=HEADERS)
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        return resp.read()
+
+def text(value):
+    value = re.sub(r"<[^>]*>", " ", html.unescape(value or ""))
+    return re.sub(r"\s+", " ", value).strip()
+
+def from_api():
+    raw = request(BASE + "/wp-json/wp/v2/posts?per_page=5&orderby=date&order=desc&_embed=1")
+    posts = json.loads(raw)
+    if not isinstance(posts, list) or not posts:
+        raise RuntimeError("API senza articoli")
+    output = []
+    for p in posts:
+        media = (p.get("_embedded") or {}).get("wp:featuredmedia") or []
+        meta = media[0] if media else {}
+        images = (meta.get("media_details") or {}).get("sizes") or {}
+        cover = (images.get("large") or {}).get("source_url") or meta.get("source_url") or p.get("jetpack_featured_media_url") or ""
+        output.append({"title": text((p.get("title") or {}).get("rendered")),
+                       "excerpt": text((p.get("excerpt") or {}).get("rendered"))[:360],
+                       "date": p.get("date", ""), "link": p.get("link", ""), "image": cover})
+    return output
+
+def from_rss():
+    raw = request(BASE + "/feed/")
+    root = ET.fromstring(raw)
+    ns_content = "{http://purl.org/rss/1.0/modules/content/}encoded"
+    output = []
+    for item in root.findall(".//channel/item")[:5]:
+        val = lambda name: item.findtext(name) or ""
+        body = item.findtext(ns_content) or val("description")
+        found = re.search(r'<img\b[^>]*src=["\']([^"\']+)', body, flags=re.I)
+        date = val("pubDate")
+        try:
+            from email.utils import parsedate_to_datetime
+            date = parsedate_to_datetime(date).isoformat()
+        except (ValueError, TypeError):
+            pass
+        output.append({"title": text(val("title")), "excerpt": text(val("description"))[:360],
+                       "date": date, "link": val("link"), "image": html.unescape(found.group(1)) if found else ""})
+    if not output:
+        raise RuntimeError("RSS senza articoli")
+    return output
+
+def main():
+    errors = []
+    posts = None
+    for loader in (from_api, from_rss):
+        try:
+            posts = loader()
+            print(f"Recuperati {len(posts)} articoli tramite {loader.__name__}")
+            break
+        except Exception as exc:
+            errors.append(f"{loader.__name__}: {exc}")
+    if posts is None:
+        print("Impossibile aggiornare le news: " + " | ".join(errors), file=sys.stderr)
+        sys.exit(1)
+    # Protezione contro link non appartenenti al dominio editoriale.
+    posts = [p for p in posts if p["link"].startswith(("https://www.porticonlus.it/", "https://porticonlus.it/"))]
+    if not posts:
+        raise RuntimeError("Nessun link Portico valido")
+    # JSON identico se non cambiano le news: evita commit inutili.
+    data = {"posts": posts}
+    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    OUTPUT.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print("Scritto " + str(OUTPUT))
+
+if __name__ == "__main__":
+    main()
