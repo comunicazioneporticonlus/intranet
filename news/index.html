@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>Le nostre notizie | Il Portico</title>
+<style>
+:root{--blue:#145c9d;--ink:#193451;--muted:#566b80}*{box-sizing:border-box}
+html,body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 Arial,"Segoe UI",sans-serif}
+main{max-width:1360px;margin:auto;padding:8px 12px 16px}
+h2{font-size:clamp(23px,3vw,34px);line-height:1.2;color:var(--blue);margin:4px 0 15px}
+.stage{position:relative;min-height:390px;border-radius:14px;background:#dfe9f3;overflow:hidden;isolation:isolate}
+.stage>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.stage:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.14),transparent 80%);pointer-events:none}
+.story{position:relative;z-index:1;margin:18px;min-height:354px;width:min(475px,calc(100% - 36px));padding:25px;background:rgba(255,255,255,.95);border-radius:8px;display:flex;flex-direction:column;box-shadow:0 10px 24px #0002}
+.date{font-size:12px;letter-spacing:.07em;text-transform:uppercase;font-weight:bold;color:var(--blue)}
+h3{font-size:clamp(24px,3vw,38px);font-weight:700;line-height:1.16;color:var(--blue);margin:14px 0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.excerpt{border-top:1px solid #e4e9ef;padding-top:12px;color:#425870;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.more{margin-top:auto;align-self:start;padding:9px 16px;background:var(--blue);border-radius:5px;color:white;text-decoration:none;font-weight:bold}
+.controls{display:flex;justify-content:center;align-items:center;gap:14px;margin:12px 0}.nav{font-size:27px;border:1px solid #dde4ee;border-radius:8px;background:white;color:var(--blue);width:38px;height:38px;cursor:pointer}
+.dots{display:flex;gap:9px}.dot{cursor:pointer;width:10px;height:10px;border:0;border-radius:100%;background:#c2cedb;padding:0}.dot[aria-current=true]{background:var(--blue)}
+.foot{text-align:center;color:var(--muted);font-size:12px}.foot a{color:var(--blue)}
+.status{padding:48px 20px;text-align:center;background:#f2f6fa;border-radius:10px;color:var(--muted)}.status button{padding:10px 16px}
+[hidden]{display:none!important}@media(max-width:600px){.stage{min-height:485px}.story{min-height:360px;width:calc(100% - 24px);margin:12px;padding:18px;background:rgba(255,255,255,.94)}h3{font-size:25px}}
+</style></head>
+<body><main><h2>Le nostre notizie</h2><div id="status" class="status" role="status">Caricamento delle ultime notizie…</div>
+<section id="carousel" hidden aria-label="Ultime notizie"><div class="stage" id="stage"><img id="image" alt="" referrerpolicy="no-referrer">
+<article class="story" aria-live="polite"><div class="date" id="date"></div><h3 id="headline"></h3><p class="excerpt" id="excerpt"></p><a id="more" class="more" target="_blank" rel="noopener noreferrer">Leggi di più ↗</a></article></div>
+<div class="controls"><button id="prev" class="nav" aria-label="Notizia precedente">‹</button><div id="dots" class="dots"></div><button id="next" class="nav" aria-label="Notizia successiva">›</button></div>
+<div class="foot">Notizie aggiornate automaticamente da <a href="https://www.porticonlus.it/" target="_blank" rel="noopener noreferrer">porticonlus.it</a></div></section></main>
+<script>
+(()=>{'use strict';
+const cfg={hosts:['https://www.porticonlus.it','https://porticonlus.it'],count:5,slide:8000,refresh:600000};
+const $=id=>document.getElementById(id);let stories=[],current=0,timer=null;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function clean(html){return new DOMParser().parseFromString(html||'','text/html').body.textContent.replace(/\s+/g,' ').trim()}
+function safeLink(value){try{let u=new URL(value);return u.protocol==='https:'&&/(^|\.)porticonlus\.it$/i.test(u.hostname)?u.href:null}catch{return null}}
+function normalize(p){let m=p._embedded?.['wp:featuredmedia']?.[0];return{title:clean(p.title?.rendered)||'Notizia dal Portico',excerpt:clean(p.excerpt?.rendered).slice(0,420),date:p.date,link:safeLink(p.link),image:m?.media_details?.sizes?.large?.source_url||m?.source_url||p.jetpack_featured_media_url||''}}
+async function fetchPosts(){let error;for(const host of cfg.hosts){try{let url=host+'/wp-json/wp/v2/posts?per_page='+cfg.count+'&_embed=1&orderby=date&order=desc';let r=await fetch(url,{mode:'cors',credentials:'omit',cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);let a=await r.json();if(!Array.isArray(a)||!a.length)throw Error('Feed vuoto');return a.map(normalize).filter(x=>x.link)}catch(e){error=e}}throw error||Error('Feed non raggiungibile')}
+function render(i){if(!stories.length)return;current=(i+stories.length)%stories.length;let p=stories[current];$('headline').textContent=p.title;$('excerpt').textContent=p.excerpt;$('excerpt').hidden=!p.excerpt;$('date').textContent=p.date?new Intl.DateTimeFormat('it-IT',{dateStyle:'long'}).format(new Date(p.date)):'';$('more').href=p.link;let im=$('image');im.removeAttribute('src');if(p.image){im.src=p.image;im.alt='Immagine di copertina: '+p.title}document.querySelectorAll('.dot').forEach((el,j)=>el.setAttribute('aria-current',String(j===current)))}
+function dots(){let root=$('dots');root.replaceChildren();stories.forEach((s,i)=>{let b=document.createElement('button');b.className='dot';b.type='button';b.setAttribute('aria-label','Vai alla notizia '+(i+1));b.addEventListener('click',()=>{render(i);restart()});root.append(b)})}
+function restart(){clearInterval(timer);if(!reduced&&!document.hidden&&stories.length>1)timer=setInterval(()=>render(current+1),cfg.slide)}
+async function load(){try{let next=await fetchPosts();let old=stories[current]?.link;stories=next;current=Math.max(0,stories.findIndex(s=>s.link===old));dots();render(current);$('status').hidden=true;$('carousel').hidden=false;restart()}catch(e){console.error(e);if(!stories.length){let s=$('status');s.hidden=false;s.replaceChildren();let p=document.createElement('p');p.textContent='Non è stato possibile caricare le notizie. Verificare che WordPress consenta la richiesta CORS.';let b=document.createElement('button');b.textContent='Riprova';b.addEventListener('click',load);s.append(p,b)}}}
+$('prev').addEventListener('click',()=>{render(current-1);restart()});$('next').addEventListener('click',()=>{render(current+1);restart()});
+$('stage').addEventListener('mouseenter',()=>clearInterval(timer));$('stage').addEventListener('mouseleave',restart);$('stage').addEventListener('focusin',()=>clearInterval(timer));$('stage').addEventListener('focusout',restart);document.addEventListener('visibilitychange',restart);
+load();setInterval(load,cfg.refresh);
+})();
+</script></body></html>
