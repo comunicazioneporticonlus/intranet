@@ -8,6 +8,8 @@ import sys
 import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from html.parser import HTMLParser
+from urllib.parse import urlparse
 
 BASE = "https://www.porticonlus.it"
 OUTPUT = Path("news/news.json")
@@ -21,6 +23,48 @@ def request(url):
 def text(value):
     value = re.sub(r"<[^>]*>", " ", html.unescape(value or ""))
     return re.sub(r"\s+", " ", value).strip()
+
+
+class MetaImages(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.images = {}
+    def handle_starttag(self, tag, attrs):
+        if tag.lower() != "meta":
+            return
+        data = dict(attrs)
+        key = data.get("property") or data.get("name") or ""
+        if key.lower() in ("og:image", "og:image:secure_url", "twitter:image"):
+            self.images[key.lower()] = html.unescape(data.get("content") or "")
+
+def valid_image(url):
+    try:
+        p = urlparse(url)
+        return p.scheme == "https" and bool(p.hostname) and not p.username and not p.password
+    except (TypeError, ValueError):
+        return False
+
+def article_image(url):
+    try:
+        p = urlparse(url)
+        if p.hostname not in ("www.porticonlus.it", "porticonlus.it"):
+            return ""
+        raw = request(url)
+        parser = MetaImages()
+        parser.feed(raw.decode("utf-8", errors="ignore"))
+        for key in ("og:image:secure_url", "og:image", "twitter:image"):
+            image = parser.images.get(key, "")
+            if valid_image(image):
+                return image
+    except Exception as exc:
+        print("Immagine articolo non disponibile:", url, exc)
+    return ""
+
+def complete_images(posts):
+    for p in posts:
+        if not valid_image(p.get("image", "")):
+            p["image"] = article_image(p.get("link", ""))
+    return posts
 
 def from_api():
     raw = request(BASE + "/wp-json/wp/v2/posts?per_page=5&orderby=date&order=desc&_embed=1")
@@ -76,6 +120,7 @@ def main():
     posts = [p for p in posts if p["link"].startswith(("https://www.porticonlus.it/", "https://porticonlus.it/"))]
     if not posts:
         raise RuntimeError("Nessun link Portico valido")
+    posts = complete_images(posts)
     # JSON identico se non cambiano le news: evita commit inutili.
     data = {"posts": posts}
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
