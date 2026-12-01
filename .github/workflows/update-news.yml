@@ -1,32 +1,43 @@
-name: Aggiorna news WordPress
+name: Aggiorna e pubblica news intranet
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/update-news.yml"
+      - "scripts/**"
+      - "news/**"
   schedule:
     - cron: "*/15 * * * *"
 
 permissions:
-  contents: write
+  contents: read
+  pages: write
+  id-token: write
 
 concurrency:
-  group: portico-news-update
+  group: portico-pages-deploy
   cancel-in-progress: false
 
 jobs:
-  update:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Recupera ultime news
+      - name: Recupera ultime news WordPress
         run: python3 scripts/update_news.py
-      - name: Pubblica solo se sono cambiate
-        run: |
-          if ! git diff --quiet -- news/news.json || [ -n "$(git ls-files --others --exclude-standard news/news.json)" ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add news/news.json
-            git commit -m "Aggiorna ultime notizie WordPress"
-            git push
-          else
-            echo "Nessuna variazione nelle notizie"
-          fi
+      - name: Genera carosello HTML leggibile anche senza JS
+        run: python3 scripts/render_news.py
+      - name: Configura GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Carica il sito
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "."
+      - name: Pubblica su GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
