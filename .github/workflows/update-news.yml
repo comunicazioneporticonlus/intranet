@@ -1,0 +1,32 @@
+name: Aggiorna news WordPress
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/15 * * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: portico-news-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Recupera ultime news
+        run: python3 scripts/update_news.py
+      - name: Pubblica solo se sono cambiate
+        run: |
+          if ! git diff --quiet -- news/news.json || [ -n "$(git ls-files --others --exclude-standard news/news.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add news/news.json
+            git commit -m "Aggiorna ultime notizie WordPress"
+            git push
+          else
+            echo "Nessuna variazione nelle notizie"
+          fi
