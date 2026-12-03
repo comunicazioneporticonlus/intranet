@@ -8,6 +8,7 @@ on:
       - ".github/workflows/update-news.yml"
       - "scripts/**"
       - "news/**"
+      - "social/**"
   schedule:
     - cron: "*/15 * * * *"
 
@@ -32,6 +33,8 @@ jobs:
         run: python3 scripts/update_news.py
       - name: Genera carosello HTML leggibile anche senza JS
         run: python3 scripts/render_news.py
+      - name: Controlla ultimi post pubblici social (senza accesso Meta)
+        run: python3 scripts/update_social.py
       - name: Configura GitHub Pages
         uses: actions/configure-pages@v5
       - name: Carica il sito
