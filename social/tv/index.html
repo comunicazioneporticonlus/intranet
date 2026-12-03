@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Il Portico - TV social</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#194355;font:15px/1.5 system-ui,Arial,sans-serif}
+main{max-width:980px;margin:auto;padding:16px}header,.top,.bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:24px;margin:0}p{margin:2px 0 15px;color:#607783}.tv{border:1px solid #dce5eb;border-radius:14px;overflow:hidden}
+.top{background:#eaf2f5;padding:12px 15px}.name{font-size:20px;font-weight:700}.handle{font-size:12px;color:#607783}
+a{color:#1b627b}button,select{border:1px solid #dce5eb;background:white;padding:8px 11px;border-radius:8px;color:#194355;font:inherit;cursor:pointer}
+.preview{background:#f7fafb;min-height:320px;display:grid;place-items:center;text-align:center;padding:30px}
+.preview-inner{max-width:500px}.symbol{font-size:64px;color:#708b99}.caption{font-size:14px;color:#607783;margin-top:8px}
+.bottom{padding:10px 15px;font-size:12px;color:#607783}.meter{height:4px;background:#dce5eb}.bar{height:100%;width:0;background:#df8b42}
+.controls{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+</style></head>
+<body><main><header><div><h1>Il Portico sui social</h1><p>Una finestra sulle pagine dei nostri servizi</p></div>
+<div class="controls"><button id="prev" aria-label="Precedente">‹</button><button id="pause" aria-label="Pausa">⏸</button><button id="next" aria-label="Successivo">›</button><select id="choose" aria-label="Seleziona un servizio"></select></div></header>
+<section class="tv"><div class="top"><div><div class="name" id="name">Caricamento…</div><div class="handle" id="handle"></div></div><a id="open" target="_blank" rel="noopener noreferrer">Apri Instagram ↗</a></div>
+<div class="preview" id="preview"><div class="preview-inner"><div class="symbol">◎</div><div class="caption">Anteprima profilo</div></div></div>
+<div class="meter"><div id="bar" class="bar"></div></div><div class="bottom"><span id="counter"></span><span>Rotazione automatica ogni 10 secondi</span></div></section></main>
+<script>
+(async function(){
+let accounts=[],idx=0,paused=false,started=Date.now();const duration=10000;
+const el=id=>document.getElementById(id);
+function show(){
+if(!accounts.length)return;let a=accounts[idx];let url="https://www.instagram.com/"+encodeURIComponent(a.handle)+"/";
+el("name").textContent=a.name;el("handle").textContent="@"+a.handle;el("open").href=url;el("choose").value=String(idx);
+el("counter").textContent=(idx+1)+" / "+accounts.length+" profili";
+const root=el("preview");root.replaceChildren();let wrap=document.createElement("div");wrap.className="preview-inner";
+let icon=document.createElement("div");icon.className="symbol";icon.textContent="◎";wrap.append(icon);
+let msg=document.createElement("div");msg.className="caption";msg.textContent="Instagram non permette di mostrare in modo affidabile sei post di un profilo tramite il solo link pubblico. Apri la pagina per vedere gli ultimi contenuti.";wrap.append(msg);
+root.append(wrap);started=Date.now();el("bar").style.width="0%";
+}
+function move(n){idx=(idx+n+accounts.length)%accounts.length;show()}
+el("prev").onclick=()=>move(-1);el("next").onclick=()=>move(1);
+el("pause").onclick=()=>{paused=!paused;el("pause").textContent=paused?"▶":"⏸";started=Date.now()};
+el("choose").onchange=e=>{idx=Number(e.target.value)||0;show()};
+setInterval(()=>{if(paused||!accounts.length)return;let delta=Date.now()-started;el("bar").style.width=Math.min(100,delta/duration*100)+"%";if(delta>=duration)move(1)},200);
+try{
+let r=await fetch("../accounts.json",{cache:"no-store"});if(!r.ok)throw Error();accounts=(await r.json()).profiles||[];
+accounts.sort((a,b)=>a.handle==="porticonlus"?-1:b.handle==="porticonlus"?1:a.name.localeCompare(b.name,"it"));
+accounts.forEach((a,i)=>{let o=document.createElement("option");o.value=String(i);o.textContent=a.name;el("choose").append(o)});show()
+}catch(e){el("name").textContent="Impossibile caricare l'elenco dei profili"}
+})();
+</script></body></html>
