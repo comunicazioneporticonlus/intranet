@@ -1,0 +1,173 @@
+{
+  "description": "Profili Instagram forniti per il feed social dell'intranet. Nessun accesso Meta richiesto.",
+  "profiles": [
+    {
+      "handle": "infanzianido_santamariagoretti",
+      "name": "Infanzia e nido Santa Maria Goretti",
+      "url": "https://www.instagram.com/infanzianido_santamariagoretti/",
+      "group": "servizi"
+    },
+    {
+      "handle": "infanziachions",
+      "name": "Infanzia Chions",
+      "url": "https://www.instagram.com/infanziachions/",
+      "group": "servizi"
+    },
+    {
+      "handle": "infanziacortellazzo",
+      "name": "Infanzia Cortellazzo",
+      "url": "https://www.instagram.com/infanziacortellazzo/",
+      "group": "servizi"
+    },
+    {
+      "handle": "infanzianidofossalta",
+      "name": "Infanzia e nido Fossalta",
+      "url": "https://www.instagram.com/infanzianidofossalta/",
+      "group": "servizi"
+    },
+    {
+      "handle": "infanzialorenzaga",
+      "name": "Infanzia Lorenzaga",
+      "url": "https://www.instagram.com/infanzialorenzaga/",
+      "group": "servizi"
+    },
+    {
+      "handle": "infanzianidolosson",
+      "name": "Infanzia e nido Losson",
+      "url": "https://www.instagram.com/infanzianidolosson/",
+      "group": "servizi"
+    },
+    {
+      "handle": "infanziameduno",
+      "name": "Infanzia Meduno",
+      "url": "https://www.instagram.com/infanziameduno/",
+      "group": "servizi"
+    },
+    {
+      "handle": "infanziamillepertiche",
+      "name": "Infanzia Millepertiche",
+      "url": "https://www.instagram.com/infanziamillepertiche/",
+      "group": "servizi"
+    },
+    {
+      "handle": "scuola_infanzia_pravisdomini",
+      "name": "Infanzia Pravisdomini",
+      "url": "https://www.instagram.com/scuola_infanzia_pravisdomini/",
+      "group": "servizi"
+    },
+    {
+      "handle": "infanziagesubambino",
+      "name": "Infanzia Gesù Bambino",
+      "url": "https://www.instagram.com/infanziagesubambino/",
+      "group": "servizi"
+    },
+    {
+      "handle": "infanzia_e_nido_italicaspes",
+      "name": "Infanzia e nido Italica Spes",
+      "url": "https://www.instagram.com/infanzia_e_nido_italicaspes/",
+      "group": "servizi"
+    },
+    {
+      "handle": "centroinfanzia_matitecolorate",
+      "name": "Matite Colorate",
+      "url": "https://www.instagram.com/centroinfanzia_matitecolorate/",
+      "group": "servizi"
+    },
+    {
+      "handle": "infanzia_e_nido_villotta",
+      "name": "Infanzia e nido Villotta",
+      "url": "https://www.instagram.com/infanzia_e_nido_villotta/",
+      "group": "servizi"
+    },
+    {
+      "handle": "infanziazero",
+      "name": "Infanzia Zero",
+      "url": "https://www.instagram.com/infanziazero/",
+      "group": "servizi"
+    },
+    {
+      "handle": "asilonidoconcordia",
+      "name": "Nido Concordia",
+      "url": "https://www.instagram.com/asilonidoconcordia/",
+      "group": "servizi"
+    },
+    {
+      "handle": "nidodeicuccioli",
+      "name": "Nido dei Cuccioli",
+      "url": "https://www.instagram.com/nidodeicuccioli/",
+      "group": "servizi"
+    },
+    {
+      "handle": "nido_lasalute",
+      "name": "Nido La Salute",
+      "url": "https://www.instagram.com/nido_lasalute/",
+      "group": "servizi"
+    },
+    {
+      "handle": "asilonidoilchicco",
+      "name": "Nido Il Chicco",
+      "url": "https://www.instagram.com/asilonidoilchicco/",
+      "group": "servizi"
+    },
+    {
+      "handle": "nido_integrato_meduno",
+      "name": "Nido integrato Meduno",
+      "url": "https://www.instagram.com/nido_integrato_meduno/",
+      "group": "servizi"
+    },
+    {
+      "handle": "asilonidoprimipassinoventa",
+      "name": "Nido Primi Passi Noventa",
+      "url": "https://www.instagram.com/asilonidoprimipassinoventa/",
+      "group": "servizi"
+    },
+    {
+      "handle": "nuova_opportunita",
+      "name": "Nuova Opportunità",
+      "url": "https://www.instagram.com/nuova_opportunita/",
+      "group": "cooperativa"
+    },
+    {
+      "handle": "nidoilpettirosso_sandona",
+      "name": "Nido Il Pettirosso",
+      "url": "https://www.instagram.com/nidoilpettirosso_sandona/",
+      "group": "servizi"
+    },
+    {
+      "handle": "nidogermoglioarmonia_porto",
+      "name": "Nido Germoglio Armonia Porto",
+      "url": "https://www.instagram.com/nidogermoglioarmonia_porto/",
+      "group": "servizi"
+    },
+    {
+      "handle": "nidoramuscello",
+      "name": "Nido Ramuscello",
+      "url": "https://www.instagram.com/nidoramuscello/",
+      "group": "servizi"
+    },
+    {
+      "handle": "nidosanbiagio",
+      "name": "Nido San Biagio",
+      "url": "https://www.instagram.com/nidosanbiagio/",
+      "group": "servizi"
+    },
+    {
+      "handle": "asilonidobilingue_sollewitt",
+      "name": "Nido Sol LeWitt",
+      "url": "https://www.instagram.com/asilonidobilingue_sollewitt/",
+      "group": "servizi"
+    },
+    {
+      "handle": "porticonlus",
+      "name": "Cooperativa Il Portico",
+      "url": "https://www.instagram.com/porticonlus/",
+      "group": "cooperativa"
+    },
+    {
+      "handle": "labussola_spaziostudio",
+      "name": "La Bussola",
+      "url": "https://www.instagram.com/labussola_spaziostudio/",
+      "group": "cooperativa"
+    }
+  ]
+}
