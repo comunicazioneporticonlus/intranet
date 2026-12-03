@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Il Portico sui social</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#194355;background:#fff;font:15px/1.5 system-ui,Arial,sans-serif}
+main{padding:18px;max-width:1180px;margin:auto}h1{font-size:26px;margin:0 0 4px}p{margin:0 0 18px;color:#607783}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+input,select{border:1px solid #d5e0e5;padding:10px;border-radius:8px;font:inherit;background:#fff;color:#194355}
+input{flex:1;min-width:170px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+a.card{text-decoration:none;color:inherit;display:block;border:1px solid #dce5e9;border-radius:12px;overflow:hidden}
+a.card:hover{border-color:#e78c3c}.cover{height:142px;display:grid;place-items:center;background:linear-gradient(140deg,#e7f2f4,#f8f2ed);font-size:44px}
+.cover img{width:100%;height:100%;object-fit:cover}.body{padding:12px}.name{font-weight:700;line-height:1.35}
+.handle,.detail{font-size:12px;color:#657b84;overflow-wrap:anywhere}.detail{margin-top:8px}
+#status{font-size:12px;margin-top:12px}
+</style></head>
+<body><main><h1>Il Portico sui social</h1><p>Tutti i canali Instagram della cooperativa e dei suoi servizi.</p>
+<div class="toolbar"><input id="query" placeholder="Cerca un servizio..." aria-label="Cerca un servizio">
+<select id="group"><option value="">Tutti</option><option value="cooperativa">Cooperativa e progetti</option><option value="servizi">Servizi educativi</option></select></div>
+<div class="grid" id="grid"></div><p id="status"></p></main>
+<script>
+(async function(){
+const grid=document.getElementById("grid"),status=document.getElementById("status"),q=document.getElementById("query"),g=document.getElementById("group");
+let accounts=[],posts=[];
+function valid(u){try{let x=new URL(u);return x.protocol==="https:"?x.href:null}catch{return null}}
+function node(tag,cls,txt){let e=document.createElement(tag);if(cls)e.className=cls;if(txt)e.textContent=txt;return e}
+function draw(){
+grid.replaceChildren();let filtered=accounts.filter(a=>(!g.value||g.value===a.group)&&(a.name+" "+a.handle).toLowerCase().includes(q.value.toLowerCase()));
+filtered.sort((a,b)=>a.name.localeCompare(b.name,"it"));
+for(let a of filtered){
+let p=posts.find(p=>p.handle===a.handle),url=valid(p&&p.link)||valid(a.url);
+let card=node("a","card");card.href=url;card.target="_blank";card.rel="noopener noreferrer";
+let cover=node("div","cover","◎");
+if(p&&valid(p.image)){let img=node("img");img.src=p.image;img.loading="lazy";img.alt="Anteprima post di "+a.name;img.onerror=()=>{cover.replaceChildren(node("span",null,"◎"))};cover.replaceChildren(img)}
+let body=node("div","body");body.append(node("div","name",a.name),node("div","handle","@"+a.handle));
+body.append(node("div","detail",p&&p.date?"Post pubblico · "+new Date(p.date).toLocaleDateString("it-IT"):"Apri il profilo Instagram"));
+card.append(cover,body);grid.append(card)
+}
+status.textContent=filtered.length+" profili. Gli ultimi post compaiono solo quando recuperabili pubblicamente; altrimenti puoi aprire il profilo.";
+}
+try{
+let r=await fetch("./accounts.json",{cache:"no-store"});if(!r.ok)throw Error("Elenco non disponibile");accounts=(await r.json()).profiles||[];
+try{r=await fetch("./posts.json",{cache:"no-store"});if(r.ok)posts=(await r.json()).posts||[]}catch(e){}
+q.addEventListener("input",draw);g.addEventListener("change",draw);draw();
+}catch(e){status.textContent="Impossibile caricare le pagine social."}
+})();
+</script></body></html>
