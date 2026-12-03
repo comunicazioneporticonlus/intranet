@@ -13,6 +13,7 @@ import urllib.error
 import urllib.request
 from html.parser import HTMLParser
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urljoin, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -40,7 +41,7 @@ class SocialPage(HTMLParser):
 
 def fetch(url):
     request = urllib.request.Request(url, headers=HEADERS)
-    with urllib.request.urlopen(request, timeout=16) as response:
+    with urllib.request.urlopen(request, timeout=6) as response:
         if urlsplit(response.geturl()).hostname not in ("www.instagram.com", "instagram.com"):
             raise ValueError("Unexpected redirect")
         return response.read(2_000_000).decode("utf-8", "replace")
@@ -97,8 +98,7 @@ def main():
             old = {p["handle"]: p for p in json.loads(OUTPUT.read_text(encoding="utf-8")).get("posts", [])}
         except (ValueError, KeyError):
             pass
-    result = []
-    for account in accounts:
+    def check(account):
         handle = account["handle"]
         best = old.get(handle)
         try:
@@ -114,8 +114,10 @@ def main():
             print(f"{handle}: {len(candidates)} candidate post URLs")
         except (ValueError, urllib.error.URLError, TimeoutError, OSError) as exc:
             print(f"{handle}: public access unavailable ({type(exc).__name__})")
-        if best:
-            result.append(best)
+        return best
+
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        result = [p for p in pool.map(check, accounts) if p]
     content = json.dumps({"posts": result}, ensure_ascii=False, indent=2) + "\n"
     if not OUTPUT.exists() or OUTPUT.read_text(encoding="utf-8") != content:
         OUTPUT.write_text(content, encoding="utf-8")
