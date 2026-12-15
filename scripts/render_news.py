@@ -52,12 +52,124 @@ h3{margin:8px 0;color:#145c9d;font-size:clamp(20px,2.2vw,27px);line-height:1.13;
 <div class="foot">News aggiornate automaticamente da <a href="https://www.porticonlus.it/" target="_blank" rel="noopener noreferrer">porticonlus.it</a></div>
 </main><script>
 (function(){
-  var slides=Array.prototype.slice.call(document.querySelectorAll('.slide'));var idx=0,timer;
-  function show(n){if(!slides.length)return;idx=(n+slides.length)%slides.length;slides.forEach(function(el,i){el.classList.toggle('active',i===idx);el.setAttribute('aria-hidden',i===idx?'false':'true')});document.getElementById('counter').textContent=(idx+1)+' / '+slides.length}
-  function autoplay(){clearInterval(timer);if(slides.length>1&&!document.hidden)timer=setInterval(function(){show(idx+1)},8000)}
-  document.getElementById('prev').addEventListener('click',function(){show(idx-1);autoplay()});
-  document.getElementById('next').addEventListener('click',function(){show(idx+1);autoplay()});
-  document.addEventListener('visibilitychange',autoplay);show(0);autoplay();
+  'use strict';
+  var root=document.querySelector('.carousel');
+  var slides=Array.prototype.slice.call(root.querySelectorAll('.slide'));
+  var idx=0,timer,checking=false,lastCheck=0;
+  var refreshMs=5*60*1000;
+
+  function show(n){
+    if(!slides.length)return;
+    idx=(n+slides.length)%slides.length;
+    slides.forEach(function(el,i){
+      el.classList.toggle('active',i===idx);
+      el.setAttribute('aria-hidden',i===idx?'false':'true');
+    });
+    document.getElementById('counter').textContent=(idx+1)+' / '+slides.length;
+  }
+  function autoplay(){
+    clearInterval(timer);
+    if(slides.length>1&&!document.hidden)timer=setInterval(function(){show(idx+1)},8000);
+  }
+  function safeUrl(value,editorial){
+    try{
+      var u=new URL(String(value||''));
+      if(u.protocol!=='https:'||u.username||u.password)return '';
+      if(editorial&&u.hostname!=='www.porticonlus.it'&&u.hostname!=='porticonlus.it')return '';
+      return u.href;
+    }catch(e){return '';}
+  }
+  function day(value){
+    var m=String(value||'').match(/^([0-9]{4})-([0-9]{2})-([0-9]{2})/);
+    return m?m[3]+'/'+m[2]+'/'+m[1]:'';
+  }
+  function element(tag,className,value){
+    var e=document.createElement(tag);
+    if(className)e.className=className;
+    if(value!==undefined)e.textContent=String(value||'');
+    return e;
+  }
+  function makeSlide(p,i,total){
+    var article=element('article','slide');
+    article.dataset.index=String(i);
+    article.setAttribute('aria-label','Notizia '+(i+1)+' di '+total);
+    var media=element('div','media');
+    var image=safeUrl(p.image,false);
+    if(image){
+      var img=element('img');
+      img.alt='';
+      img.loading='lazy';
+      img.src=image;
+      media.appendChild(img);
+    }else{
+      var placeholder=element('div','placeholder','IL PORTICO');
+      placeholder.setAttribute('aria-hidden','true');
+      media.appendChild(placeholder);
+    }
+    var panel=element('div','panel');
+    panel.appendChild(element('div','date',day(p.date)));
+    panel.appendChild(element('h3','',p.title));
+    panel.appendChild(element('p','excerpt',p.excerpt));
+    var read=element('a','read','Leggi di più ↗');
+    read.href=safeUrl(p.link,true);
+    read.target='_blank';
+    read.rel='noopener noreferrer';
+    panel.appendChild(read);
+    article.appendChild(media);
+    article.appendChild(panel);
+    return article;
+  }
+  function key(el){return el.querySelector('.read').href;}
+  function signature(items){
+    return JSON.stringify(items.map(function(el){
+      var img=el.querySelector('.media img');
+      return [key(el),el.querySelector('h3').textContent,el.querySelector('.excerpt').textContent,el.querySelector('.date').textContent,img?img.src:''];
+    }));
+  }
+  async function refresh(){
+    if(checking)return;
+    checking=true;
+    lastCheck=Date.now();
+    var controller=new AbortController();
+    var timeout=setTimeout(function(){controller.abort();},20000);
+    try{
+      var response=await fetch('./news.json?v='+Date.now(),{
+        cache:'no-store',credentials:'omit',signal:controller.signal
+      });
+      if(!response.ok)throw new Error('HTTP '+response.status);
+      var data=await response.json();
+      if(!Array.isArray(data.posts))throw new Error('Formato feed non valido');
+      var posts=data.posts.filter(function(p){
+        return p&&safeUrl(p.link,true)&&String(p.title||'').trim();
+      }).slice(0,5);
+      if(!posts.length)throw new Error('Feed vuoto');
+      var next=posts.map(function(p,i){return makeSlide(p,i,posts.length);});
+      if(signature(next)===signature(slides))return;
+      var oldFirst=slides.length?key(slides[0]):'';
+      var oldCurrent=slides[idx]?key(slides[idx]):'';
+      var keep=next.findIndex(function(el){return key(el)===oldCurrent;});
+      root.replaceChildren.apply(root,next);
+      slides=next;
+      show(key(next[0])!==oldFirst?0:Math.max(0,keep));
+      autoplay();
+    }catch(e){
+      console.warn('Aggiornamento news non disponibile; mantengo le notizie visualizzate.',e);
+    }finally{
+      clearTimeout(timeout);
+      checking=false;
+    }
+  }
+  function refreshIfDue(){
+    if(!document.hidden&&Date.now()-lastCheck>=30000)refresh();
+  }
+  document.getElementById('prev').addEventListener('click',function(){show(idx-1);autoplay();});
+  document.getElementById('next').addEventListener('click',function(){show(idx+1);autoplay();});
+  document.addEventListener('visibilitychange',function(){autoplay();refreshIfDue();});
+  window.addEventListener('focus',refreshIfDue);
+  show(0);
+  autoplay();
+  refresh();
+  setInterval(function(){if(!document.hidden)refresh();},refreshMs);
 })();
 </script></body></html>'''
 # Con JS assente, la prima scheda resta visibile.
