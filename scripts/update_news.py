@@ -5,6 +5,7 @@ import html
 import json
 import re
 import sys
+import time
 import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -116,23 +117,27 @@ def from_rss():
         raise RuntimeError("RSS senza articoli")
     return output
 
+def fetch_posts():
+    delays = (0, 15, 30)
+    for attempt, delay in enumerate(delays, 1):
+        if delay:
+            time.sleep(delay)
+        print(f"Tentativo {attempt}/{len(delays)}", flush=True)
+        for loader in (from_api, from_rss):
+            try:
+                posts = [p for p in loader() if p["link"].startswith(
+                    ("https://www.porticonlus.it/", "https://porticonlus.it/"))]
+                if not posts:
+                    raise RuntimeError("Nessun link Portico valido")
+                print(f"Recuperati {len(posts)} articoli tramite {loader.__name__}")
+                return posts
+            except Exception as exc:
+                print(f"{loader.__name__}: {exc}", file=sys.stderr)
+    sys.exit("Impossibile aggiornare le news dopo 3 tentativi")
+
+
 def main():
-    errors = []
-    posts = None
-    for loader in (from_api, from_rss):
-        try:
-            posts = loader()
-            print(f"Recuperati {len(posts)} articoli tramite {loader.__name__}")
-            break
-        except Exception as exc:
-            errors.append(f"{loader.__name__}: {exc}")
-    if posts is None:
-        print("Impossibile aggiornare le news: " + " | ".join(errors), file=sys.stderr)
-        sys.exit(1)
-    # Protezione contro link non appartenenti al dominio editoriale.
-    posts = [p for p in posts if p["link"].startswith(("https://www.porticonlus.it/", "https://porticonlus.it/"))]
-    if not posts:
-        raise RuntimeError("Nessun link Portico valido")
+    posts = fetch_posts()
     posts = complete_images(posts)
     # JSON identico se non cambiano le news: evita commit inutili.
     data = {"posts": posts}
